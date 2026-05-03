@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>POWER_BUDGET // cyberdeck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e0a;
+    --bg-panel: #0f1410;
+    --bg-input: #0d120e;
+    --phosphor: #7fff8a;
+    --phosphor-dim: #4a8a52;
+    --phosphor-faint: #2d5532;
+    --amber: #ffb84a;
+    --red: #ff5c4a;
+    --border: #1f2a20;
+    --grid-line: rgba(127, 255, 138, 0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--phosphor);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* CRT scanline + grid texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 40px 40px,
+      repeating-linear-gradient(0deg,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0) 2px,
+        rgba(0,0,0,0.15) 3px,
+        rgba(0,0,0,0) 4px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Subtle screen flicker */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.4) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .container {
+    position: relative;
+    z-index: 3;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--phosphor-faint);
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .brand {
+    font-family: 'VT323', monospace;
+    font-size: 42px;
+    line-height: 1;
+    color: var(--phosphor);
+    text-shadow: 0 0 8px rgba(127, 255, 138, 0.6);
+    letter-spacing: 0.02em;
+  }
+
+  .brand .bracket { color: var(--phosphor-dim); }
+  .brand .blink { animation: blink 1.1s steps(2) infinite; }
+
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  .meta {
+    font-size: 11px;
+    color: var(--phosphor-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    text-align: right;
+  }
+  .meta div { margin-bottom: 4px; }
+
+  /* Section panel */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .panel-header {
+    background: var(--bg-input);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--phosphor-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-header::before {
+    content: '> ';
+    color: var(--phosphor);
+  }
+
+  .panel-body { padding: 20px; }
+
+  /* Component table */
+  .components-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .components-table thead {
+    color: var(--phosphor-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .components-table th {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px dashed var(--phosphor-faint);
+    font-weight: 500;
+  }
+
+  .components-table th.num,
+  .components-table td.num { text-align: right; }
+
+  .components-table td {
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .components-table tr:hover td {
+    background: rgba(127, 255, 138, 0.03);
+  }
+
+  /* Input cells */
+  input[type="text"], input[type="number"] {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--phosphor);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 6px 8px;
+    width: 100%;
+    border-radius: 0;
+    transition: all 0.15s;
+  }
+
+  input[type="text"]:hover, input[type="number"]:hover {
+    border-color: var(--phosphor-faint);
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus {
+    outline: none;
+    border-color: var(--phosphor);
+    background: rgba(127, 255, 138, 0.05);
+    box-shadow: 0 0 0 1px rgba(127, 255, 138, 0.3);
+  }
+
+  input.num { text-align: right; }
+
+  /* Buttons */
+  button {
+    background: transparent;
+    border: 1px solid var(--phosphor-dim);
+    color: var(--phosphor);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  button:hover {
+    background: var(--phosphor);
+    color: var(--bg);
+    box-shadow: 0 0 12px rgba(127, 255, 138, 0.4);
+  }
+
+  button.danger {
+    border-color: var(--red);
+    color: var(--red);
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  button.danger:hover {
+    background: var(--red);
+    color: var(--bg);
+    box-shadow: 0 0 12px rgba(255, 92, 74, 0.4);
+  }
+
+  button.ghost { border-color: var(--border); color: var(--phosphor-dim); }
+  button.ghost:hover { background: var(--phosphor-faint); color: var(--phosphor); box-shadow: none; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* Battery panel grid */
+  .battery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-group label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--phosphor-dim);
+  }
+
+  .field-group input,
+  .field-group select {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--phosphor);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+
+  .field-group select {
+    cursor: pointer;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--phosphor-dim) 50%),
+                      linear-gradient(135deg, var(--phosphor-dim) 50%, transparent 50%);
+    background-position: calc(100% - 14px) center, calc(100% - 9px) center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 30px;
+  }
+
+  .field-group input:focus,
+  .field-group select:focus {
+    outline: none;
+    border-color: var(--phosphor);
+  }
+
+  /* Results panel */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .stat {
+    background: var(--bg-input);
+    padding: 18px 20px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--phosphor-dim);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'VT323', monospace;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--phosphor);
+    text-shadow: 0 0 8px rgba(127, 255, 138, 0.5);
+  }
+
+  .stat-unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--phosphor-dim);
+    margin-left: 6px;
+  }
+
+  .stat.runtime .stat-value { color: var(--amber); text-shadow: 0 0 8px rgba(255, 184, 74, 0.5); }
+  .stat.peak .stat-value { color: var(--red); text-shadow: 0 0 8px rgba(255, 92, 74, 0.4); }
+
+  /* Help / hint text */
+  .hint {
+    font-size: 11px;
+    color: var(--phosphor-dim);
+    line-height: 1.6;
+    margin-top: 12px;
+    padding: 12px;
+    border-left: 2px solid var(--phosphor-faint);
+    background: rgba(127, 255, 138, 0.02);
+  }
+  .hint strong { color: var(--amber); font-weight: 500; }
+
+  /* Footer */
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--phosphor-faint);
+    font-size: 10px;
+    color: var(--phosphor-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    text-align: center;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .brand { font-size: 32px; }
+    .meta { text-align: left; }
+    .components-table { font-size: 11px; }
+    .components-table th, .components-table td { padding: 6px 4px; }
+    input[type="text"], input[type="number"] { font-size: 11px; padding: 4px 6px; }
+    .stat-value { font-size: 28px; }
+  }
+
+  @media (max-width: 560px) {
+    .container { padding: 16px 12px; }
+    .components-table th:nth-child(4),
+    .components-table td:nth-child(4) { display: none; }
+  }
+
+  /* Empty row state */
+  .empty-row td {
+    text-align: center;
+    color: var(--phosphor-dim);
+    font-size: 11px;
+    padding: 24px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <span class="bracket">[</span>POWER_BUDGET<span class="blink">_</span><span class="bracket">]</span>
+    </div>
+    <div class="meta">
+      <div>cyberdeck.calc // v1.0</div>
+      <div id="timestamp"></div>
+    </div>
+  </header>
+
+  <!-- Components -->
+  <section class="panel">
+    <div class="panel-header">
+      <span>components</span>
+      <span id="comp-count">0 items</span>
+    </div>
+    <div class="panel-body">
+      <table class="components-table" id="comp-table">
+        <thead>
+          <tr>
+            <th style="width: 28%">name</th>
+            <th class="num" style="width: 11%">volts</th>
+            <th class="num" style="width: 14%">active A</th>
+            <th class="num" style="width: 14%">idle A</th>
+            <th class="num" style="width: 14%">duty %</th>
+            <th class="num" style="width: 12%">avg W</th>
+            <th style="width: 7%"></th>
+          </tr>
+        </thead>
+        <tbody id="comp-tbody"></tbody>
+      </table>
+
+      <div class="actions">
+        <button onclick="addComponent()">+ add component</button>
+        <button class="ghost" onclick="loadExample()">load example</button>
+        <button class="ghost" onclick="clearAll()">clear all</button>
+        <button class="ghost" onclick="exportJSON()">export json</button>
+        <button class="ghost" onclick="document.getElementById('import-file').click()">import json</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+      </div>
+
+      <div class="hint">
+        <strong>duty cycle</strong> is the % of time a component is actively drawing power. A CPU at 60% means it's working ~60% of the time, idle the rest. Setting realistic values gives you accurate runtime instead of worst-case estimates.
+      </div>
+    </div>
+  </section>
+
+  <!-- Battery -->
+  <section class="panel">
+    <div class="panel-header"><span>battery / power source</span></div>
+    <div class="panel-body">
+      <div class="battery-grid">
+        <div class="field-group">
+          <label>capacity unit</label>
+          <select id="batt-unit" onchange="recalc()">
+            <option value="mah">mAh (typical power bank)</option>
+            <option value="wh">Wh (laptop battery)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>capacity</label>
+          <input type="number" id="batt-capacity" value="20000" min="0" step="100" oninput="recalc()">
+        </div>
+        <div class="field-group" id="cell-voltage-group">
+          <label>cell voltage</label>
+          <input type="number" id="batt-cell-v" value="3.7" min="0" step="0.1" oninput="recalc()">
+        </div>
+        <div class="field-group">
+          <label>converter efficiency</label>
+          <input type="number" id="batt-eff" value="0.85" min="0.1" max="1" step="0.01" oninput="recalc()">
+        </div>
+      </div>
+      <div class="hint">
+        <strong>gotcha:</strong> power banks list mAh at <em>cell voltage</em> (3.7V), not output (5V). A "20,000 mAh" bank is really ~74 Wh, not 100 Wh. This calc handles the conversion correctly.
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section class="panel">
+    <div class="panel-header"><span>budget readout</span></div>
+    <div class="panel-body">
+      <div class="results-grid">
+        <div class="stat">
+          <div class="stat-label">avg draw</div>
+          <div class="stat-value"><span id="r-avg">0.00</span><span class="stat-unit">W</span></div>
+        </div>
+        <div class="stat peak">
+          <div class="stat-label">peak draw</div>
+          <div class="stat-value"><span id="r-peak">0.00</span><span class="stat-unit">W</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">battery (usable)</div>
+          <div class="stat-value"><span id="r-wh">0.0</span><span class="stat-unit">Wh</span></div>
+        </div>
+        <div class="stat runtime">
+          <div class="stat-label">est. runtime</div>
+          <div class="stat-value" id="r-runtime">--</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">min @ 5V</div>
+          <div class="stat-value"><span id="r-amp5">0.00</span><span class="stat-unit">A</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">min @ 9V (PD)</div>
+          <div class="stat-value"><span id="r-amp9">0.00</span><span class="stat-unit">A</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    runs offline // your data never leaves this page // built for the cyberdeck community
+  </footer>
+</div>
+
+<script>
+  // ---------- state ----------
+  let components = [];
+  let nextId = 1;
+
+  const EXAMPLE = [
+    { name: 'Raspberry Pi 5',     v: 5.0, a: 1.2,  i: 0.4,  d: 60 },
+    { name: '7" HDMI display',    v: 5.0, a: 0.8,  i: 0.05, d: 100 },
+    { name: 'Mech keyboard',      v: 5.0, a: 0.1,  i: 0.02, d: 30 },
+    { name: 'USB hub',            v: 5.0, a: 0.15, i: 0.05, d: 50 },
+    { name: 'Cooling fan',        v: 5.0, a: 0.2,  i: 0.0,  d: 40 },
+    { name: 'SDR dongle',         v: 5.0, a: 0.5,  i: 0.0,  d: 20 },
+  ];
+
+  // ---------- math ----------
+  function compAvgWatts(c) {
+    const duty = c.d / 100;
+    return (c.v * c.a) * duty + (c.v * c.i) * (1 - duty);
+  }
+  function compPeakWatts(c) { return c.v * c.a; }
+
+  function batteryWh() {
+    const cap = parseFloat(document.getElementById('batt-capacity').value) || 0;
+    const unit = document.getElementById('batt-unit').value;
+    if (unit === 'wh') return cap;
+    const cellV = parseFloat(document.getElementById('batt-cell-v').value) || 3.7;
+    return (cap / 1000) * cellV;
+  }
+
+  function efficiency() {
+    return parseFloat(document.getElementById('batt-eff').value) || 0.85;
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    const tbody = document.getElementById('comp-tbody');
+    tbody.innerHTML = '';
+
+    if (components.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7">// no components — add one or load example</td></tr>`;
+    } else {
+      components.forEach((c) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${escapeHtml(c.name)}" oninput="updateField(${c.id}, 'name', this.value)" /></td>
+          <td><input type="number" class="num" value="${c.v}" step="0.1" min="0" oninput="updateField(${c.id}, 'v', this.value)" /></td>
+          <td><input type="number" class="num" value="${c.a}" step="0.01" min="0" oninput="updateField(${c.id}, 'a', this.value)" /></td>
+          <td><input type="number" class="num" value="${c.i}" step="0.01" min="0" oninput="updateField(${c.id}, 'i', this.value)" /></td>
+          <td><input type="number" class="num" value="${c.d}" step="5" min="0" max="100" oninput="updateField(${c.id}, 'd', this.value)" /></td>
+          <td class="num" style="color: var(--phosphor); padding-right: 16px;">${compAvgWatts(c).toFixed(2)}</td>
+          <td><button class="danger" onclick="removeComponent(${c.id})">DEL</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('comp-count').textContent =
+      `${components.length} item${components.length === 1 ? '' : 's'}`;
+    recalc();
+  }
+
+  function recalc() {
+    const avg = components.reduce((s, c) => s + compAvgWatts(c), 0);
+    const peak = components.reduce((s, c) => s + compPeakWatts(c), 0);
+    const wh = batteryWh();
+    const usable = wh * efficiency();
+
+    document.getElementById('r-avg').textContent = avg.toFixed(2);
+    document.getElementById('r-peak').textContent = peak.toFixed(2);
+    document.getElementById('r-wh').textContent = usable.toFixed(1);
+    document.getElementById('r-amp5').textContent = (peak / 5).toFixed(2);
+    document.getElementById('r-amp9').textContent = (peak / 9).toFixed(2);
+
+    if (avg > 0 && usable > 0) {
+      const hours = usable / avg;
+      const h = Math.floor(hours);
+      const m = Math.round((hours - h) * 60);
+      document.getElementById('r-runtime').innerHTML =
+        `${h}<span class="stat-unit">h</span> ${m.toString().padStart(2, '0')}<span class="stat-unit">m</span>`;
+    } else {
+      document.getElementById('r-runtime').textContent = '--';
+    }
+
+    // Hide cell voltage field if Wh selected
+    const isWh = document.getElementById('batt-unit').value === 'wh';
+    document.getElementById('cell-voltage-group').style.opacity = isWh ? '0.3' : '1';
+    document.getElementById('cell-voltage-group').style.pointerEvents = isWh ? 'none' : 'auto';
+  }
+
+  // ---------- mutations ----------
+  function addComponent(seed) {
+    const c = seed
+      ? { id: nextId++, ...seed }
+      : { id: nextId++, name: 'new component', v: 5, a: 0.5, i: 0.05, d: 100 };
+    components.push(c);
+    render();
+  }
+
+  function removeComponent(id) {
+    components = components.filter(c => c.id !== id);
+    render();
+  }
+
+  function updateField(id, field, value) {
+    const c = components.find(x => x.id === id);
+    if (!c) return;
+    c[field] = field === 'name' ? value : parseFloat(value) || 0;
+    if (field === 'd') {
+      c.d = Math.max(0, Math.min(100, c.d));
+    }
+    // Update only the avg cell, not full re-render (preserves focus)
+    const row = document.querySelectorAll('#comp-tbody tr')[components.indexOf(c)];
+    if (row) row.cells[5].textContent = compAvgWatts(c).toFixed(2);
+    recalc();
+  }
+
+  function loadExample() {
+    components = [];
+    nextId = 1;
+    EXAMPLE.forEach(e => addComponent(e));
+  }
+
+  function clearAll() {
+    if (components.length && !confirm('Clear all components?')) return;
+    components = [];
+    render();
+  }
+
+  // ---------- import / export ----------
+  function exportJSON() {
+    const data = {
+      components: components.map(({id, ...rest}) => rest),
+      battery: {
+        unit: document.getElementById('batt-unit').value,
+        capacity: parseFloat(document.getElementById('batt-capacity').value),
+        cell_voltage: parseFloat(document.getElementById('batt-cell-v').value),
+        efficiency: efficiency(),
+      },
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cyberdeck_power.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        components = [];
+        nextId = 1;
+        (data.components || []).forEach(c => addComponent(c));
+        if (data.battery) {
+          if (data.battery.unit) document.getElementById('batt-unit').value = data.battery.unit;
+          if (data.battery.capacity != null) document.getElementById('batt-capacity').value = data.battery.capacity;
+          if (data.battery.cell_voltage != null) document.getElementById('batt-cell-v').value = data.battery.cell_voltage;
+          if (data.battery.efficiency != null) document.getElementById('batt-eff').value = data.battery.efficiency;
+        }
+        recalc();
+      } catch (err) {
+        alert('Invalid JSON file: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  // ---------- utils ----------
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[m]);
+  }
+
+  function setTimestamp() {
+    const d = new Date();
+    const stamp = d.toISOString().replace('T', ' ').slice(0, 19);
+    document.getElementById('timestamp').textContent = stamp + ' UTC';
+  }
+
+  // ---------- init ----------
+  setTimestamp();
+  setInterval(setTimestamp, 1000);
+  loadExample();
+</script>
+</body>
+</html>
