@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cyberdeck Workshop Caffeine Menu</title>
+<style>
+  :root {
+    --cream: #f6efd9;
+    --ink: #342a20;
+    --muted: #6d5a46;
+    --accent: #9c7442;
+    --hairline: rgba(109, 90, 70, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: Helvetica, Arial, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+  }
+
+  .menu {
+    width: min(100%, 720px);
+    min-height: 920px;
+    border: 1px solid var(--accent);
+    padding: 56px 64px;
+    position: relative;
+  }
+
+  .menu::before {
+    content: "";
+    position: absolute;
+    left: 48px;
+    top: 140px;
+    bottom: 140px;
+    width: 1px;
+    background: var(--accent);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 42px;
+  }
+
+  .eyebrow,
+  .section-title,
+  .footer-strong {
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(2.4rem, 8vw, 4rem);
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .tagline {
+    margin: 0 auto;
+    max-width: 520px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .rule {
+    width: 70%;
+    height: 1px;
+    background: var(--accent);
+    margin: 28px auto 0;
+  }
+
+  .bench-picks {
+    margin: 0 0 42px 48px;
+  }
+
+  .bench-picks ul {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    color: var(--ink);
+    line-height: 1.75;
+  }
+
+  .bench-picks span {
+    color: var(--muted);
+  }
+
+  section {
+    margin: 0 0 34px 48px;
+  }
+
+  .section-title {
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+
+  .item h3 {
+    margin: 0 0 5px;
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+  }
+
+  .item p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .price {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 44px;
+  }
+
+  footer::before {
+    content: "";
+    display: block;
+    width: 70%;
+    height: 1px;
+    background: var(--accent);
+    margin: 0 auto 24px;
+  }
+
+  @media print {
+    body {
+      padding: 0;
+    }
+
+    .menu {
+      width: 100%;
+      min-height: 100vh;
+      border: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    body {
+      padding: 16px;
+    }
+
+    .menu {
+      min-height: auto;
+      padding: 40px 28px;
+    }
+
+    .menu::before {
+      display: none;
+    }
+
+    .bench-picks,
+    section {
+      margin-left: 0;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="menu" aria-labelledby="menu-title">
+    <header>
+      <div class="eyebrow">Cyberdeck Workshop</div>
+      <h1 id="menu-title">Caffeine Menu</h1>
+      <p class="tagline">Field provisions for solder smoke, firmware flashes, and late terminals.</p>
+      <div class="rule" aria-hidden="true"></div>
+    </header>
+
+    <aside class="bench-picks" aria-labelledby="bench-picks-title">
+      <div class="section-title" id="bench-picks-title">Best Bench Picks</div>
+      <ul>
+        <li><span>steady focus:</span> matcha matrix latte</li>
+        <li><span>long session:</span> cold boot brew</li>
+        <li><span>low-jitter:</span> hojicha standby</li>
+        <li><span>full overclock:</span> double-shot mocha</li>
+      </ul>
+    </aside>
+
+    <section aria-labelledby="brew-bar-title">
+      <div class="section-title" id="brew-bar-title">Brew Bar</div>
+      <article class="item">
+        <div>
+          <h3>Black Circuit Coffee</h3>
+          <p>Clean drip coffee, compact and reliable.</p>
+        </div>
+        <div class="price">4</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Cold Boot Brew</h3>
+          <p>Smooth cold brew over ice, cacao finish.</p>
+        </div>
+        <div class="price">5</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Matcha Matrix Latte</h3>
+          <p>Ceremonial matcha, oat milk, vanilla.</p>
+        </div>
+        <div class="price">6</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Yerba Mate Uplink</h3>
+          <p>Sparkling mate, lime, light botanicals.</p>
+        </div>
+        <div class="price">5</div>
+      </article>
+    </section>
+
+    <section aria-labelledby="specials-title">
+      <div class="section-title" id="specials-title">Specials</div>
+      <article class="item">
+        <div>
+          <h3>Overclock Mocha</h3>
+          <p>Espresso, dark chocolate, pinch of chili.</p>
+        </div>
+        <div class="price">6</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Null Sleep Nitro</h3>
+          <p>Nitro coffee with orange peel aromatics.</p>
+        </div>
+        <div class="price">6</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Packet Loss Palmer</h3>
+          <p>Black tea plus lemonade, crisp and bright.</p>
+        </div>
+        <div class="price">4</div>
+      </article>
+    </section>
+
+    <section aria-labelledby="tea-title">
+      <div class="section-title" id="tea-title">Low-Drift Tea</div>
+      <article class="item">
+        <div>
+          <h3>Chai Debugger</h3>
+          <p>Black tea, ginger, cardamom, warm spice.</p>
+        </div>
+        <div class="price">5</div>
+      </article>
+      <article class="item">
+        <div>
+          <h3>Hojicha Standby</h3>
+          <p>Roasted green tea, low acid, grounded.</p>
+        </div>
+        <div class="price">4</div>
+      </article>
+    </section>
+
+    <footer>
+      <p>Add-ons: oat milk / honey / cinnamon / extra shot +1</p>
+      <p class="footer-strong">Hydrate between deploys</p>
+    </footer>
+  </main>
+</body>
+</html>
