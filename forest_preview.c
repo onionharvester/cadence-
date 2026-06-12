@@ -1,11 +1,11 @@
 /*
- * sequoia_preview.c — host preview for sequoia_tft.h
+ * forest_preview.c — host preview for forest_tft.h
  *
- *   gcc -O2 -o sequoia_preview sequoia_preview.c && ./sequoia_preview
+ *   gcc -O2 -o forest_preview forest_preview.c && ./forest_preview
  */
 
 #include <stdio.h>
-#include "sequoia_tft.h"
+#include "forest_tft.h"
 
 static const char *ansi_fg(uint16_t c) {
   uint8_t r = (c >> 11) << 3;
@@ -27,15 +27,16 @@ static const char *ansi_bg(uint16_t c) {
 
 int main(void) {
   puts("--- plain ---");
-  for (uint8_t row = 0; row < SEQ_ROWS; row++)
-    puts(seq_art[row]);
+  for (uint8_t row = 0; row < FOR_ROWS; row++)
+    puts(forest_art[row]);
 
   puts("--- colour ---");
-  for (uint8_t row = 0; row < SEQ_ROWS; row++) {
-    const char *line = seq_art[row];
-    for (uint8_t col = 0; col < SEQ_COLS; col++) {
+  for (uint8_t row = 0; row < FOR_ROWS; row++) {
+    const char *line = forest_art[row];
+    for (uint8_t col = 0; col < FOR_COLS; col++) {
       char c = line[col] ? line[col] : ' ';
-      printf("%s%s%c", ansi_bg(seq_bg(c)), ansi_fg(seq_fg(c)), c);
+      printf("%s%s%c", ansi_bg(forest_bg(c)),
+             ansi_fg(forest_fg_at(c, row, col)), c);
     }
     puts("\033[0m");
   }
