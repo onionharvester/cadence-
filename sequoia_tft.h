@@ -1,12 +1,11 @@
 /*
  * sequoia_tft.h — ASCII sequoia tree for colour TFT displays
  *
- * Glyph grid: 42 × 30 characters at 8×8 px → 336 × 240 (fits 320×240 TFT)
- * Scale char_w/char_h in the draw call for other panel sizes.
+ * Glyph grid: 42 × 30 at 8×8 px → 336 × 240 (320×240 TFT with 8 px overscan)
+ * Adjust char_w / char_h in sequoia_draw() for other panels.
  *
- * Example (TFT_eSPI):
- *   tft.fillScreen(SEQ_SKY_DEEP);
- *   sequoia_draw_tft(tft, 0, 0, 8, 8);
+ * Silhouette: small conical crown, massive furrowed trunk, Sierra mist,
+ * flanking pines for scale, golden-hour sun.
  */
 
 #ifndef SEQUOIA_TFT_H
@@ -14,92 +13,99 @@
 
 #include <stdint.h>
 
-/* ---- RGB565 palette ---- */
+/* ---- RGB565 palette (golden-hour Sierra) ---- */
 
 #define SEQ_RGB565(r, g, b) \
   ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | (((b) & 0xF8) >> 3)))
 
-#define SEQ_SKY_DEEP    SEQ_RGB565( 26,  58, 118)
-#define SEQ_SKY_MID     SEQ_RGB565( 52, 104, 168)
-#define SEQ_SKY_HAZE    SEQ_RGB565(148, 184, 212)
-#define SEQ_STAR        SEQ_RGB565(255, 248, 200)
-#define SEQ_MIST        SEQ_RGB565(196, 212, 224)
-#define SEQ_CANOPY_DK   SEQ_RGB565( 18,  58,  28)
-#define SEQ_CANOPY      SEQ_RGB565( 34, 100,  46)
-#define SEQ_CANOPY_LT   SEQ_RGB565( 72, 148,  58)
-#define SEQ_NEEDLE_HI   SEQ_RGB565(118, 178,  72)
-#define SEQ_TRUNK_DK    SEQ_RGB565( 58,  28,  16)
-#define SEQ_TRUNK       SEQ_RGB565( 96,  48,  28)
-#define SEQ_TRUNK_LT    SEQ_RGB565(148,  78,  42)
-#define SEQ_BARK_FUR    SEQ_RGB565( 72,  38,  22)
-#define SEQ_GROUND      SEQ_RGB565( 38,  52,  32)
-#define SEQ_GROUND_LT   SEQ_RGB565( 58,  72,  42)
+#define SEQ_SKY_DEEP    SEQ_RGB565( 18,  42,  92)
+#define SEQ_SKY_MID     SEQ_RGB565( 46,  88, 148)
+#define SEQ_SKY_HAZE    SEQ_RGB565(140, 176, 208)
+#define SEQ_SUN         SEQ_RGB565(255, 196,  72)
+#define SEQ_SUN_GLOW    SEQ_RGB565(255, 148,  48)
+#define SEQ_STAR        SEQ_RGB565(255, 248, 210)
+#define SEQ_MIST        SEQ_RGB565(188, 206, 220)
+#define SEQ_RIDGE       SEQ_RGB565( 72,  88, 108)
+#define SEQ_CANOPY_DK   SEQ_RGB565( 14,  52,  24)
+#define SEQ_CANOPY      SEQ_RGB565( 28,  92,  38)
+#define SEQ_CANOPY_LT   SEQ_RGB565( 62, 132,  50)
+#define SEQ_NEEDLE_HI   SEQ_RGB565(108, 168,  62)
+#define SEQ_TRUNK_DK    SEQ_RGB565( 52,  24,  12)
+#define SEQ_TRUNK       SEQ_RGB565( 92,  44,  22)
+#define SEQ_TRUNK_LT    SEQ_RGB565(142,  72,  36)
+#define SEQ_BARK_FUR    SEQ_RGB565( 68,  34,  18)
+#define SEQ_GROUND      SEQ_RGB565( 34,  48,  28)
+#define SEQ_GROUND_LT   SEQ_RGB565( 54,  68,  36)
+#define SEQ_GRASS       SEQ_RGB565( 48,  78,  34)
 
 #define SEQ_COLS 42
 #define SEQ_ROWS 30
 
-/* ---- ASCII art ---- */
 /*
- * Symbol key (see seq_fg / seq_bg for colours):
- *   (space) sky          . haze speck       * star
- *   ~ mist               # dark canopy      @ mid canopy
- *   & light canopy       ^ crown tip        / \ boughs
- *   | trunk edge         : ; bark grain     ! deep furrow
- *   = - ground           ` root shadow
+ * Symbol key:
+ *   (space) sky       . haze         ~ mist
+ *   o sun             * star         , distant ridge
+ *   # @ & ^           canopy layers  / \ boughs
+ *   |                 trunk edge     : ; ! bark furrows
+ *   = -               soil           ' grass tuft
  */
 
 static const char *const seq_art[SEQ_ROWS] = {
-  /*  0 */ "                                         *",
-  /*  1 */ "                    .                 .   ",
-  /*  2 */ "                 .      \\       /      .  ",
-  /*  3 */ "              .         \\  |  /         . ",
-  /*  4 */ "           .             \\|/              ",
-  /*  5 */ "        ~   ~    ########^#######    ~   ~",
-  /*  6 */ "     ~    \\########################/    ~ ",
-  /*  7 */ "   ~     /##########|##########\\      ~   ",
-  /*  8 */ "  ~    ~/######@@&&&|&&&@@######\\~     ~  ",
-  /*  9 */ " ~    ~/#####@@&&&|&&&@@&#####\\~      ~   ",
-  /* 10 */ " ~   ~/#####@@&&|&&&@@&&#####\\~       ~   ",
-  /* 11 */ "     |####@@&&|&&&@@&&####|               ",
-  /* 12 */ "     |###@@&&|&&&@@&&###|                 ",
-  /* 13 */ "     |##@@&&|&&&@@&&##|                   ",
-  /* 14 */ "     |#@@&&|&&&@@&&#|                     ",
-  /* 15 */ "     |@@&&|&&&@@&&|                       ",
-  /* 16 */ "     |@&&|&&&@@&&|                        ",
-  /* 17 */ "     |&&|&&&@@&&|                         ",
-  /* 18 */ "     |&|&&&@@&&|                          ",
-  /* 19 */ "     ||&&&@@&&|                           ",
-  /* 20 */ "     ||:;;::!::;|                         ",
-  /* 21 */ "     ||:;;::!::;|                         ",
-  /* 22 */ "     ||:;;::!::;|                         ",
-  /* 23 */ "     ||:;;::!::;|                         ",
-  /* 24 */ "     ||:;;::!::;|                         ",
-  /* 25 */ "     ||:;;::!::;|                         ",
-  /* 26 */ "     ||:;;::!::;|                         ",
-  /* 27 */ "    /||:;;::!::;||\\                       ",
-  /* 28 */ "   / ||:;;::!::;|| \\                      ",
-  /* 29 */ " ====||:;;::!::;||====                    ",
+  /*  0 */ "                                    o*    ",
+  /*  1 */ "                                          ",
+  /*  2 */ "                 .              .         ",
+  /*  3 */ "             .    ~       ~    .          ",
+  /*  4 */ "          .       \\ | /       .           ",
+  /*  5 */ "       .           \\|/           .        ",
+  /*  6 */ "    ~   ~  ########^########  ~   ~       ",
+  /*  7 */ "   ~     \\######################/    ~    ",
+  /*  8 */ "        /##########|##########\\           ",
+  /*  9 */ "       ~/######@@&&|&&@@######\\~          ",
+  /* 10 */ "        /#####@@&&&|&&&@@#####\\           ",
+  /* 11 */ "        |####@@&&&|&&&@@&&####|           ",
+  /* 12 */ "         |###@@&&&|&&&@@&&###|            ",
+  /* 13 */ "          |##@@&&&|&&&@@&&##|             ",
+  /* 14 */ "   ^       |#@@&&&|&&&@@&&#|              ",
+  /* 15 */ " /|\\        |@@&&&|&&&@@&&|         ^     ",
+  /* 16 */ " /&\\         |@&&&|&&&@@&&|       /|\\     ",
+  /* 17 */ "  |:;         |&&&|&&&@@&&|       /&\\     ",
+  /* 18 */ "  |:;          |&&|&&&@@&&|        |:;    ",
+  /* 19 */ " / \\            |&|&&&@@&&|        |:;    ",
+  /* 20 */ "                 ||&&&@@&&|               ",
+  /* 21 */ "                |:;;::!::;|               ",
+  /* 22 */ "                |:;;::!::;|               ",
+  /* 23 */ "                |:;;::!::;|               ",
+  /* 24 */ "                |:;;::!::;|               ",
+  /* 25 */ "                |:;;::!::;|               ",
+  /* 26 */ "              /||:;;::!::;||\\             ",
+  /* 27 */ "           / |:;;::!::;| \\               ",
+  /* 28 */ "    '  ,,====|:;;::!::;|====,,  '         ",
+  /* 29 */ "   ' =======|:;;::!::;|======= '          ",
 };
 
 /* ---- per-glyph colour lookup ---- */
 
 static inline uint16_t seq_bg(char c) {
   switch (c) {
-    case '~': case '.': case '`': return SEQ_MIST;
+    case 'o':                                   return SEQ_SUN_GLOW;
+    case '~': case '.':                         return SEQ_MIST;
+    case ',':                                   return SEQ_SKY_MID;
     case '#': case '@': case '&': case '^':
-    case '/': case '\\': case '|':            return SEQ_CANOPY_DK;
-    case ':': case ';': case '!':             return SEQ_TRUNK_DK;
-    case '=': case '-':                       return SEQ_GROUND;
-    default:                                  return SEQ_SKY_DEEP;
+    case '/': case '\\': case '|':             return SEQ_CANOPY_DK;
+    case ':': case ';': case '!':              return SEQ_TRUNK_DK;
+    case '=': case '-': case '\'':             return SEQ_GROUND;
+    default:                                   return SEQ_SKY_DEEP;
   }
 }
 
 static inline uint16_t seq_fg(char c) {
   switch (c) {
+    case 'o':                                   return SEQ_SUN;
     case '*':                                   return SEQ_STAR;
     case '.':                                   return SEQ_SKY_HAZE;
     case '~':                                   return SEQ_MIST;
-    case '`':                                   return SEQ_GROUND;
+    case ',':                                   return SEQ_RIDGE;
+    case '\'':                                  return SEQ_GRASS;
     case '#':                                   return SEQ_CANOPY_DK;
     case '@':                                   return SEQ_CANOPY;
     case '&':                                   return SEQ_CANOPY_LT;

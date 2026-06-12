@@ -7,11 +7,6 @@
 #include <stdio.h>
 #include "sequoia_tft.h"
 
-static void print_plain(void) {
-  for (uint8_t row = 0; row < SEQ_ROWS; row++)
-    puts(seq_art[row]);
-}
-
 static const char *ansi_fg(uint16_t c) {
   uint8_t r = (c >> 11) << 3;
   uint8_t g = ((c >> 5) & 0x3F) << 2;
@@ -30,24 +25,19 @@ static const char *ansi_bg(uint16_t c) {
   return buf;
 }
 
-static void print_colour(void) {
+int main(void) {
+  puts("--- plain ---");
+  for (uint8_t row = 0; row < SEQ_ROWS; row++)
+    puts(seq_art[row]);
+
+  puts("--- colour ---");
   for (uint8_t row = 0; row < SEQ_ROWS; row++) {
     const char *line = seq_art[row];
     for (uint8_t col = 0; col < SEQ_COLS; col++) {
       char c = line[col] ? line[col] : ' ';
-      uint16_t fg = seq_fg(c);
-      uint16_t bg = seq_bg(c);
-      char out = (c == ' ') ? ' ' : c;
-      printf("%s%s%c", ansi_bg(bg), ansi_fg(fg), out);
+      printf("%s%s%c", ansi_bg(seq_bg(c)), ansi_fg(seq_fg(c)), c);
     }
     puts("\033[0m");
   }
-}
-
-int main(void) {
-  puts("--- plain ---");
-  print_plain();
-  puts("--- colour (RGB ANSI) ---");
-  print_colour();
   return 0;
 }
